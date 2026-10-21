@@ -1,52 +1,96 @@
 //main.cpp
 #include <print>
+#include <unordered_map>
 
 #if __has_builtin(__builtin_readcyclecounter)
 #else
 # error "__builtin_readcyclecounter not available"
 #endif
 
-int  test_function();
-unsigned long long count_cycles(int (*func)());
+typedef unsigned long long cycle_count;
+typedef std::unordered_map<std::string, cycle_count> stats_map;
+
+//access type
+template<typename data_structure, int size> 
+int access(std::array<data_structure, size>, int);
+//int volatile_access();
+
+//utility
+int empty_function();
+void calculate_stats(int, stats_map*);
+void print_stats(stats_map*);
+cycle_count count_cycles(int (*)());
+
 
 int main() {
-  int const SAMPLES = 100;
-  unsigned long long sample[SAMPLES];
-  for(int i = 0; i < SAMPLES; i++){
-    sample[i] = count_cycles(&test_function);
-  }
-  unsigned long long sum = 0;
-  unsigned long long minimum_cycles = 10000;
-  for (auto i : sample){
-    sum = sum+i;
-    if(i < minimum_cycles) 
-      minimum_cycles = i;
-  }
-  unsigned long long average = sum/SAMPLES;
-  std::println("{}", minimum_cycles);
-  std::println("{}", average);
+  static int const SAMPLES = 1000;
+  // An unordered map for storing program statistics.
+  //   On the stack for now. Implicitly constructed.
+  stats_map *stats = new std::unordered_map<std::string, cycle_count>();
+  // current stats are:
+  // "minimum_cycles"
+  // "average"
+
+  calculate_stats(SAMPLES, stats);
+  print_stats(stats);
   return 0;
 }
 
-int test_function(){
+int empty_function(){
     //std::println("{}", "TEST");
     return 0;
 }
 
-unsigned long long count_cycles(int (*func)()){
+// Standard array access.
+template<typename data_structure, int size>
+int access(std::array<data_structure, size> array, int index){
+  return array[index];
+}
+
+// volatile access via pointer chasing. 
+//   Read the soohamurai article on how this works
+//int volatile_access (volatile  *[] array)
+
+//calculates average and minimum_cycles (using an empty function)
+void calculate_stats(int samples, stats_map* stats){
+  std::println("Sampling...  Number of samples: {}", samples);
+  cycle_count last_count{100000000}; //really high number
+  cycle_count sum{0};
+  stats -> insert_or_assign("minimum_cycles",1000000);
+
+  for(int i = 0; i < samples; i++){
+    last_count = count_cycles(&empty_function);
+    //std::print("{}, ", last_count);
+    sum += last_count;
+    if(last_count < (stats -> at("minimum_cycles"))){ 
+      stats -> insert_or_assign("minimum_cycles", last_count);
+    }
+  }
+  //std::println(stdout, "total: {}, {}",sum,samples);
+  stats -> insert_or_assign("average", (sum/samples));
+}
+
+void print_stats(stats_map* stats){
+  for(const auto &stat : *stats)
+    std::println(stdout,"{}: {}",stat.first, stat.second);
+}
+
+cycle_count count_cycles(int (*func)()){
   //x86 instruction to avoid reading cycle count too early.
+  cycle_count count{};
+  cycle_count count2{};
   #ifdef __x86_64
     asm("lfence");
   #endif
-  unsigned long long count{__builtin_readcyclecounter()};
+  count = __builtin_readcyclecounter();
   func();
-  // Theoretically gaurantees the function has 
-  // fully executed before reading the cycle count. 
-  // It has some overhead, but this could be accounted for.
-  //#ifdef __x86_64
-  //  asm("lfence");
-  //#endif
-  unsigned long long count2{__builtin_readcyclecounter()};
+  
+  //#ifdef __x86_64   // Theoretically gaurantees the function has 
+  //  asm("lfence");  // fully executed before reading the cycle count.
+  //#endif            // It has some overhead, but this could be accounted for
+  
+  count2 = __builtin_readcyclecounter();
+  
   return (count2-count);
 }
 
