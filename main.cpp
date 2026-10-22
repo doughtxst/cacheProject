@@ -12,7 +12,7 @@ typedef std::unordered_map<std::string, cycle_count> stats_map;
 
 //access type
 template<typename data_structure, int size> 
-int access(std::array<data_structure, size>, int);
+int access(std::array<data_structure, size>*, int);
 //int volatile_access();
 
 //utility
@@ -31,8 +31,23 @@ int main() {
   // "minimum_cycles"
   // "average"
 
+  // PLACEHOLDER
+  // query system info (is it possible to do this at compile time?)
+  // create structs (consteval the data size)
+  // *should* have assert tests with 'sizeof(struct)' to confirm
+
   calculate_stats(SAMPLES, stats);
   print_stats(stats);
+
+  // PLACEHOLDER
+  //  create array (ON THE HEAP) with a number of elements. 
+  //    Access elements of the array in a patterned loop. 
+  //    Record results.
+  //  delete array.
+  // Repeat above for all different variations we can store/access data.
+  // Storing: Memory alignment, memory structure.
+  // Load/Access: Access patterns, volatile/pointer chasing, cache manipulation (prefetch and invalidate).
+
   return 0;
 }
 
@@ -43,7 +58,7 @@ int empty_function(){
 
 // Standard array access.
 template<typename data_structure, int size>
-int access(std::array<data_structure, size> array, int index){
+int access(std::array<data_structure, size>* array, int index){
   return array[index];
 }
 
@@ -75,6 +90,7 @@ void print_stats(stats_map* stats){
     std::println(stdout,"{}: {}",stat.first, stat.second);
 }
 
+// currently has a bug where the ARM-based mac will report 0.
 cycle_count count_cycles(int (*func)()){
   //x86 instruction to avoid reading cycle count too early.
   cycle_count count{};
@@ -88,9 +104,9 @@ cycle_count count_cycles(int (*func)()){
   //#ifdef __x86_64   // Theoretically gaurantees the function has 
   //  asm("lfence");  // fully executed before reading the cycle count.
   //#endif            // It has some overhead, but this could be accounted for
-  
+
   count2 = __builtin_readcyclecounter();
-  
+
   return (count2-count);
 }
 
