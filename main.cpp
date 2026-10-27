@@ -1,6 +1,8 @@
 //main.cpp
 #include <print>
 #include <unordered_map>
+#include <array>
+#include <string>
 
 #if __has_builtin(__builtin_readcyclecounter)
 #else
@@ -21,6 +23,8 @@ void calculate_stats(int, stats_map*);
 void print_stats(stats_map*);
 cycle_count count_cycles(int (*)());
 
+// Kiana - Sequential Memory Access Pattern
+int sequential_access(int* sequentialArray,int size);
 
 int main() {
   static int const SAMPLES = 1000;
@@ -47,6 +51,34 @@ int main() {
   // Repeat above for all different variations we can store/access data.
   // Storing: Memory alignment, memory structure.
   // Load/Access: Access patterns, volatile/pointer chasing, cache manipulation (prefetch and invalidate).
+
+  //--------------------------------------------------
+  //Kiana's Sequential Memory Access Pattern
+
+  //set the size of the sequential array
+  int sequentialArraySize = 10000;
+
+  //create the sequential array on the heap
+  int* sequentialArray = new int[sequentialArraySize];
+
+  //fill array
+  for(int i = 0; i < sequentialArraySize; i++){
+    sequentialArray[i] = i;
+  }
+
+  //access the array sequentially
+  int sequentialResult = 
+          sequential_access(sequentialArray, sequentialArraySize);
+
+  std::println("Sequential access result: {}", sequentialResult);
+
+  // delete the allocated memory 
+  delete[] sequentialArray;
+
+
+ // end of Kiana's Sequential Memory Access Pattern
+  // -------------------------------------------------------
+
 
   return 0;
 }
@@ -110,3 +142,11 @@ cycle_count count_cycles(int (*func)()){
   return (count2-count);
 }
 
+//Kiana's Sequential Memory Access Pattern Implementation
+int sequential_access(int* sequentialArray,int size){
+  int sum = 0;
+  for(int i = 0; i < size; i++){
+    sum += sequentialArray[i];
+  }
+  return sum;
+}
