@@ -26,6 +26,10 @@ cycle_count count_cycles(int (*)());
 // Kiana - Sequential Memory Access Pattern
 int sequential_access(int* sequentialArray,int size);
 
+
+// Random Memory Access Pattern (Luke)
+int random_access(int* randomArray,int size);
+
 int main() {
   static int const SAMPLES = 1000;
   // An unordered map for storing program statistics.
@@ -79,6 +83,27 @@ int main() {
  // end of Kiana's Sequential Memory Access Pattern
   // -------------------------------------------------------
 
+  
+  //Random Memory Access Pattern (Luke)
+
+  //set the size of the array
+  int randomArraySize = 10000;
+
+  //create the array on the heap
+  int* randomArray = new int[randomArraySize];
+
+  //fill array
+  for(int i = 0; i < randomArraySize; i++){
+    randomArray[i] = i;
+  }
+
+  //access the array randomly
+  int randomResult = 
+          random_access(randomArray, randomArraySize);
+
+  std::println("Random access result: {}", randomResult);
+
+  delete[] randomArray;
 
   return 0;
 }
@@ -101,9 +126,9 @@ int access(std::array<data_structure, size>* array, int index){
 //calculates average and minimum_cycles (using an empty function)
 void calculate_stats(int samples, stats_map* stats){
   std::println("Sampling...  Number of samples: {}", samples);
-  cycle_count last_count{100000000}; //really high number
+  cycle_count last_count{std::numeric_limits<cycle_count>::max()}; //really high number
   cycle_count sum{0};
-  stats -> insert_or_assign("minimum_cycles",1000000);
+  stats -> insert_or_assign("minimum_cycles",std::numeric_limits<cycle_count>::max());
 
   for(int i = 0; i < samples; i++){
     last_count = count_cycles(&empty_function);
@@ -147,6 +172,16 @@ int sequential_access(int* sequentialArray,int size){
   int sum = 0;
   for(int i = 0; i < size; i++){
     sum += sequentialArray[i];
+  }
+  return sum;
+}
+
+//Random Access Pattern (Luke)
+int random_access(int* randomArray,int size){
+  int sum = 0;
+  for(int i = 0; i < size; i++){
+    int index = std::rand() % size;
+    sum += randomArray[index];
   }
   return sum;
 }
