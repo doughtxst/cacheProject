@@ -5,7 +5,6 @@
 #include "includes/MemoryAccessPatterns.hpp"
 #include "includes/StatsPrinter.hpp"
 #include <array>
-#include <cstdlib>
 #include <unordered_map>
 #include <string>
 
@@ -18,8 +17,6 @@
 
 
 int main() {
-
-  MemoryAccessPatterns patterns;
 
   static const int SAMPLES = 1000;
   // An unordered map for storing program statistics.

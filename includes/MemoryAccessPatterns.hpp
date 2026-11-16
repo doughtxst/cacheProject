@@ -11,38 +11,6 @@
 class MemoryAccessPatterns {
 
 public:
-  static constexpr int size = 128;
-
-  // Sequential Array
-  std::array<int, 128> sequentialArray{};
-
-  // Random Array
-  std::array<int, 128> randomArray{};
-
-  // Localized Array
-  std::array<int, 128> localizedArray{};
-
-  // Constructor
-  MemoryAccessPatterns() {
-
-    // Sequential Array
-    for (int i = 0; i < size; ++i) {
-      sequentialArray[i] = i; // 0, 1, 2, ..., 127
-    }
-
-    // Random Array
-    for (int i = 0; i < size; ++i) {
-      randomArray[i] = std::rand() % size; // Random values between 0 and 127
-    }
-    // template<typename D, const int size>
-    // void basic_random_access(std::array<D, size>, const unsigned long)
-
-    // Localized Array
-    for (int i = 0; i < size; ++i) {
-      localizedArray[i] = i; // spatial locality executed in main.cpp
-    }
-  }
-
   template <typename D, const int size>
   static void basic_linear_access(std::array<D, size> array,
                                   const unsigned long samples) {
@@ -65,12 +33,13 @@ public:
   // seed std random before calling this function
   template <typename D, const int size>
   static void basic_random_access(std::array<D, size> array,
-                           const unsigned long samples) {
+                                  const unsigned long samples) {
     std::println("Random access begin");
     cycle_count cycles{0};
     for (unsigned long i = 0; i < samples; i++) {
       // do {
-      cycles = CycleCounter::count_cycles_to_access<D, size>(array, {(std::rand() % size)});
+      cycles = CycleCounter::count_cycles_to_access<D, size>(
+          array, {(std::rand() % size)});
       //} while (cycles == 0);
 
       std::print(stdout, "{}, ", cycles);
