@@ -1,2 +1,5 @@
 main.exe
 .vscode/
+cacheProject
+CacheProjectOutput.csv
+.DS_Store
