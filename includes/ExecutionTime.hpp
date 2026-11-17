@@ -26,7 +26,6 @@ inline long long calculate_average_time(long long total, int samples) {
     return total / samples;
 }   
 
-
 class ExecutionTime {
 public:
 
