@@ -1,8 +1,8 @@
 // Exports outputs to .csv file to analyze data in excel
 
 // fstream - include read (ios::in), write (ios::out), append (ios::app)
-//  ofstream - write only (will overwrite existing file) (ios::out)
-//  ifstream - read only (ios::in)
+// ofstream - write only (will overwrite existing file) (ios::out)
+// ifstream - read only (ios::in)
 
 #pragma once
 #include "CycleCounter.hpp"
@@ -20,7 +20,7 @@ public:
     if (myFile.is_open()) {
 
       // coloumn headers
-      myFile << "Access Pattern,Sample,Cycles,Average Cycles, Minimum Cycles\n";
+      myFile << "Access Pattern,Sample,Cycles,Average Cycles, Minimum Cycles,Execution Time(ns)\n";
 
       // pull existing results from stats_map
       myFile << "Summary," << samples << ",," << stats->at("average") << ","
@@ -35,7 +35,7 @@ public:
   }
 
   // export individual memory access measurements
-  void exportMeasurement(string pattern, cycle_count measurements[], int samples) {
+  void exportMeasurement(string pattern, cycle_count measurements[], long long executionTimes[], int samples) {
 
     ofstream myFile("CacheProjectOutput.csv",
                     ios::app); // append to initial csv file
@@ -46,7 +46,9 @@ public:
 
         myFile << pattern << "," 
           << i+1 << "," 
-          << measurements[i] << ",," << endl;
+          << measurements[i] << ",,," 
+          <<executionTimes[i]
+          << endl;
       }
 
       myFile.close();
@@ -57,4 +59,9 @@ public:
       cout << "Error exporting measurement." << endl;
     }
   }
+
+
+
+
+
 };
