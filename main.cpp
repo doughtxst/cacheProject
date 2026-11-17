@@ -8,6 +8,7 @@
 #include "includes/MemoryAccessPatterns.hpp"
 #include "includes/StatsPrinter.hpp"
 #include "includes/ExportOutput.hpp"
+//#include "includes/ExecutionTime.hpp"
 
 
 #if __has_builtin(__builtin_readcyclecounter)
@@ -39,19 +40,18 @@ union pad_to_fill64{
 };
 
 template<typename D, const int size>
-void cache_linear(const int, cycle_count []);
+void cache_linear(const int, cycle_count [], long long[]);
 template<typename P, const int size>
 void cache_linear_padded(const int, cycle_count []);
 template<typename D, const int size>
-void cache_random(const int, cycle_count []);
+void cache_random(const int, cycle_count [],long long []);
 template<typename P, const int size>
 void cache_random_padded(const int, cycle_count []);
 
 int main() {
 
   static const int SAMPLES = 1000;
-  // An unordered map for storing program statistics.
-  //   On the stack for now. Implicitly constructed.
+  
   stats_map *stats = new unordered_map<string, cycle_count>();
   // current stats are:
   // "minimum_cycles"
@@ -66,12 +66,13 @@ int main() {
 
   // create arrays to store cycle measurements
   cycle_count linearResults[SAMPLES] = {};
+  long long linearTimes[SAMPLES] = {};
   cycle_count randomResults[SAMPLES] = {};
 
   const int size = 128;
 
-  cache_linear<uint16_t, size>(1,linearResults);
-  cache_random<uint16_t, size>(1, randomResults);
+  cache_linear<uint16_t, size>(1,linearResults, linearTimes);
+  cache_random<uint16_t, size>(1, randomResults, linearTimes);
   cache_linear_padded<pad_to_fill32<uint16_t>, size>(1, linearResults);
   cache_linear_padded<byte_padded<uint64_t>, size>(1, linearResults);
   cache_random_padded<pad_to_fill64<uint16_t>, size>(1, randomResults);
@@ -80,8 +81,8 @@ int main() {
   ExportOutput output;
 
   output.exportCSV(stats, SAMPLES);
-  output.exportMeasurement("Linear", linearResults, SAMPLES);
-  output.exportMeasurement("Random", randomResults, SAMPLES);
+  output.exportMeasurement("Linear", linearResults, linearTimes, SAMPLES);
+  output.exportMeasurement("Random", randomResults, linearTimes, SAMPLES);
   delete stats; //to prevent memory leak
 
   return 0;
@@ -89,11 +90,11 @@ int main() {
 }
 
 template<typename D, const int size>
-void cache_linear(const int samples, cycle_count measurements[]){
+void cache_linear(const int samples, cycle_count measurements[], long long times[]){
   //cycle_count measurements[size] = {};
   for(int i{}; i < samples; i++) {
     std::array<D, size>* basic_array = new std::array<D, size>{};
-    MemoryAccessPatterns::basic_linear_access<D, size>(*basic_array, size, measurements);
+    MemoryAccessPatterns::basic_linear_access<D, size>(*basic_array, size, measurements, times);
     delete basic_array;
   }
   //return *measurements;
@@ -112,11 +113,11 @@ void cache_linear_padded(const int samples, cycle_count measurements[]){
  //return measurements;
 }
 template<typename D, const int size>
-void cache_random(const int samples, cycle_count measurements[]){
+void cache_random(const int samples, cycle_count measurements[], long long times[]){
   //cycle_count measurements[size] = {};
   for(int i{}; i < samples; i++) {
     std::array<D, size>* random_array = new std::array<D, size>{};
-    MemoryAccessPatterns::basic_random_access<D, size>(*random_array, size, measurements);
+    MemoryAccessPatterns::basic_random_access<D, size>(*random_array, size, measurements, times);
     delete random_array;
   }
   //return measurements;
