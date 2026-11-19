@@ -153,34 +153,26 @@ public:
   static void basic_localized_access(array<D, size> array, 
                                      const int iterations,
                                      cycle_count measurements[], 
-                                     long long executionTimes[], 
+                                     long long timings[], 
                                      const int chunkSize) {
+    cycle_count cycles{};
+    long long time1{};
+    long long time2{};
 
-    println("Localized access begin");
-    cycle_count cycles{0};
-    const int accesses{iterations*size};
+    for (int i{0}; i < size / chunkSize; i++)
+    {
+      println("Localized access: chunk {} of {}", i+1, size/chunkSize);
+      for (int j{0}; j < chunkSize * iterations; j++) {
+        int index = (i * chunkSize + j % chunkSize) % size;
+        time1 = read_time();
+        cycles = CycleCounter::count_cycles_to_access<D, size>(array,index);
+        time2 = read_time();
+        
+        measurements[i*size/chunkSize+j] = cycles;
+        timings[i*size/chunkSize+j] = calculate_time(time1, time2);
 
-    //for( each chunk)
-      //for( each index)
-        // access and measure
-
-    for (int i{0}; i < iterations; i++) {
-      int index = (i / chunkSize * size / iterations * chunkSize + i % chunkSize) % size;
-      cycles = CycleCounter::count_cycles_to_access<D, size>(array, {index});
-
-      long long start = read_time();
-
-      cycles = CycleCounter::count_cycles_to_access<D, size>(
-          array, {index});
-      
-       long long end = read_time(); 
-
-      measurements[i] = cycles;    
-      print(stdout, "{}, ", cycles);
-
-      executionTimes[i] = calculate_time(start, end);
-
+        println(stdout, "Localized, {}, {}, {},", i*size/chunkSize+j, cycles, timings[i*size/chunkSize+j]);
+      }
     }
-    println("\nLocalized access complete");
   }
 };
