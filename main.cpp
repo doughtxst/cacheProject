@@ -8,7 +8,7 @@
 #include "includes/MemoryAccessPatterns.hpp"
 #include "includes/StatsPrinter.hpp"
 #include "includes/ExportOutput.hpp"
-//#include "includes/ExecutionTime.hpp"
+#include "includes/ExecutionTime.hpp"
 
 
 #if __has_builtin(__builtin_readcyclecounter)
@@ -42,11 +42,11 @@ union pad_to_fill64{
 template<typename D, const int size>
 void cache_linear(const int, cycle_count [], long long[]);
 template<typename P, const int size>
-void cache_linear_padded(const int, cycle_count []);
+void cache_linear_padded(const int, cycle_count [], long long []);
 template<typename D, const int size>
 void cache_random(const int, cycle_count [],long long []);
 template<typename P, const int size>
-void cache_random_padded(const int, cycle_count []);
+void cache_random_padded(const int, cycle_count [], long long[]);
 
 int main() {
 
@@ -68,70 +68,101 @@ int main() {
   cycle_count linearResults[SAMPLES] = {};
   long long linearTimes[SAMPLES] = {};
   cycle_count randomResults[SAMPLES] = {};
+  long long randomTimes[SAMPLES] = {};
 
   const int size = 128;
 
   cache_linear<uint16_t, size>(1,linearResults, linearTimes);
-  cache_random<uint16_t, size>(1, randomResults, linearTimes);
-  cache_linear_padded<pad_to_fill32<uint16_t>, size>(1, linearResults);
-  cache_linear_padded<byte_padded<uint64_t>, size>(1, linearResults);
-  cache_random_padded<pad_to_fill64<uint16_t>, size>(1, randomResults);
+  cache_random<uint16_t, size>(1, randomResults, randomTimes);
+  cache_linear_padded<pad_to_fill32<uint16_t>, size>(1, linearResults, linearTimes);
+  cache_linear_padded<byte_padded<uint64_t>, size>(1, linearResults, linearTimes);
+  cache_random_padded<pad_to_fill64<uint16_t>, size>(1, randomResults,randomTimes);
   
 
   ExportOutput output;
 
   output.exportCSV(stats, SAMPLES);
   output.exportMeasurement("Linear", linearResults, linearTimes, SAMPLES);
-  output.exportMeasurement("Random", randomResults, linearTimes, SAMPLES);
+  output.exportMeasurement("Random", randomResults, randomTimes, SAMPLES);
   delete stats; //to prevent memory leak
 
   return 0;
 
 }
 
+
+//Method for Linear/Sequential Array
 template<typename D, const int size>
 void cache_linear(const int samples, cycle_count measurements[], long long times[]){
   //cycle_count measurements[size] = {};
   for(int i{}; i < samples; i++) {
     std::array<D, size>* basic_array = new std::array<D, size>{};
-    MemoryAccessPatterns::basic_linear_access<D, size>(*basic_array, size, measurements, times);
+    
+    //Cycle Counter
+    MemoryAccessPatterns::basic_linear_access<D, size>(*basic_array, size, measurements);
+    
+    //Execution Timer
+    ExecutionTime::linear_timer<D, size>(*basic_array, size, times);
+    
     delete basic_array;
   }
   //return *measurements;
 }
 
+//Method for Padded Linear/Sequential Array
 template<typename P, const int size>
-void cache_linear_padded(const int samples, cycle_count measurements[]){
+void cache_linear_padded(const int samples, cycle_count measurements[], long long times[]){
   //cycle_count measurements[size] = new cycle_count[size]{};
   P temp{};
   std::println(stdout, "{}, {}", sizeof(P), sizeof(temp.padding));
   for(int i{}; i < samples; i++) {
     std::array<P, size>* padded_array = new std::array<P, size>{};
-    MemoryAccessPatterns::padded_linear_access<P, size>(*padded_array, size, measurements);
+   //Cycle Counter
+  MemoryAccessPatterns::padded_linear_access<P, size>(*padded_array, size, measurements);
+    
+  //Execution Timer
+  ExecutionTime::padded_linear_access<P, size>(*padded_array, size, times);
+    
     delete padded_array;
   }
  //return measurements;
 }
+
+//Method for Random Array
 template<typename D, const int size>
 void cache_random(const int samples, cycle_count measurements[], long long times[]){
   //cycle_count measurements[size] = {};
   for(int i{}; i < samples; i++) {
     std::array<D, size>* random_array = new std::array<D, size>{};
-    MemoryAccessPatterns::basic_random_access<D, size>(*random_array, size, measurements, times);
+    
+    //Cycle Counter
+    MemoryAccessPatterns::basic_random_access<D, size>(*random_array, size, measurements);
+    
+    //Execution Timer
+    ExecutionTime::random_timer<D, size>(*random_array, size, times);
+
     delete random_array;
   }
   //return measurements;
 }
 
+//Method for Padded Random Array
 template<typename P, const int size>
-void cache_random_padded(const int samples, cycle_count measurements[]){
+void cache_random_padded(const int samples, cycle_count measurements[], long long times[]){
   //cycle_count measurements[size] = {};
   P temp{};
   std::println(stdout, "{}, {}", sizeof(P), sizeof(temp.padding));
   for(int i{}; i < samples; i++) {
     std::array<P, size>* random_array = new std::array<P, size>{};
-    MemoryAccessPatterns::padded_linear_access<P, size>(*random_array, size, measurements);
+    
+    //Cycle Counter
+    MemoryAccessPatterns::padded_random_access<P, size>(*random_array, size, measurements);
+    
+    //Execution Timer
+ExecutionTime::padded_random_access<P, size>(*random_array, size, times);
+
     delete random_array;
   }
-  //return measurements;
+ 
+
 }
