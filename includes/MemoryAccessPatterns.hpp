@@ -110,4 +110,36 @@ public:
   }
 
 
+  template <typename D, const int size>
+  static void basic_localized_access(array<D, size> array, const unsigned long samples,
+                                    cycle_count measurements[], long long executionTimes[], const int chunkSize) {
+
+    println("Localized access begin");
+    cycle_count cycles{0};
+
+    for (unsigned long i{0}; i < samples; i++) {
+      int index = static_cast<int>((i / chunkSize * size / samples * chunkSize + i % chunkSize) % size);
+      cycles = CycleCounter::count_cycles_to_access<D, size>(array, {index});
+
+      //start execution timer
+      long long start = read_time();
+
+      // measure cpu cycles
+      cycles = CycleCounter::count_cycles_to_access<D, size>(
+          array, {index});
+      
+      //end execution timer  
+       long long end = read_time(); 
+
+      // store cycle measurement in array
+      measurements[i] = cycles;    
+      print(stdout, "{}, ", cycles);
+
+      //store execution time in an array
+      executionTimes[i] = calculate_time(start, end);
+
+
+    }
+    println("\nLocalized access complete");
+  }
 };

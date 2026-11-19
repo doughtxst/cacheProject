@@ -47,6 +47,8 @@ template<typename D, const int size>
 void cache_random(const int, cycle_count [],long long []);
 template<typename P, const int size>
 void cache_random_padded(const int, cycle_count []);
+template<typename P, const int size>
+void cache_localized(const int, cycle_count[], long long[]);
 
 int main() {
 
@@ -68,11 +70,13 @@ int main() {
   cycle_count linearResults[SAMPLES] = {};
   long long linearTimes[SAMPLES] = {};
   cycle_count randomResults[SAMPLES] = {};
+  cycle_count localResults[SAMPLES] = {};
 
   const int size = 128;
 
-  cache_linear<uint16_t, size>(1,linearResults, linearTimes);
+  cache_linear<uint16_t, size>(1, linearResults, linearTimes);
   cache_random<uint16_t, size>(1, randomResults, linearTimes);
+  cache_localized<uint16_t, size>(1, localResults, linearTimes);
   cache_linear_padded<pad_to_fill32<uint16_t>, size>(1, linearResults);
   cache_linear_padded<byte_padded<uint64_t>, size>(1, linearResults);
   cache_random_padded<pad_to_fill64<uint16_t>, size>(1, randomResults);
@@ -83,6 +87,7 @@ int main() {
   output.exportCSV(stats, SAMPLES);
   output.exportMeasurement("Linear", linearResults, linearTimes, SAMPLES);
   output.exportMeasurement("Random", randomResults, linearTimes, SAMPLES);
+  output.exportMeasurement("Local", localResults, linearTimes, SAMPLES);
   delete stats; //to prevent memory leak
 
   return 0;
@@ -132,6 +137,18 @@ void cache_random_padded(const int samples, cycle_count measurements[]){
     std::array<P, size>* random_array = new std::array<P, size>{};
     MemoryAccessPatterns::padded_linear_access<P, size>(*random_array, size, measurements);
     delete random_array;
+  }
+  //return measurements;
+}
+
+
+template<typename D, const int size>
+void cache_localized(const int samples, cycle_count measurements[], long long times[]){
+  //cycle_count measurements[size] = {};
+  for(int i{}; i < samples; i++) {
+    std::array<D, size>* local_array = new std::array<D, size>{};
+    MemoryAccessPatterns::basic_localized_access<D, size>(*local_array, size, measurements, times, 8);
+    delete local_array;
   }
   //return measurements;
 }
