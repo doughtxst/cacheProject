@@ -55,10 +55,12 @@ template <typename D, const int size>
 
     for (unsigned long i{0}; i < samples; i++) {  
         
+        int index = static_cast<int>(i % size);
+
         //start execution timer
         long long start = read_time();
 
-        access<D, size>(array, {static_cast<int>(i % size)});
+        access<D, size>(array, index);
            
         //end execution timer  
         long long end = read_time(); 
@@ -78,11 +80,13 @@ template <typename D, const int size>
     std::println("Linear (padded) access begin");
 
     for(unsigned long i{0}; i < samples; i++) {
+
+        int index = static_cast<int>(i % size);
       
   //start execution timer
         long long start = read_time();
 
-        access<P, size>(array, static_cast<int>(i % size));
+        access<P, size>(array, index);
            
       
       //end execution timer  
@@ -101,10 +105,12 @@ template <typename D, const int size>
     
     for (unsigned long i = 0; i < samples; i++) {
     
+int index = rand() % size;
+
         //start execution timer
         long long start = read_time();
 
-      access<D, size>(array, {(rand() % size)});
+      access<D, size>(array, index);
      
       //end execution timer  
         long long end = read_time(); 
@@ -125,10 +131,12 @@ template<typename P, const int size>
 
     for(unsigned long i = 0; i < samples; i++){
 
+int index = rand() % size;
+
         //start execution timer
         long long start = read_time();
 
-      access<P, size>(array, {std::rand() % size});
+      access<P, size>(array, index);
 
     //end execution timer  
         long long end = read_time(); 
