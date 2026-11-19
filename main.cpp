@@ -18,6 +18,7 @@
 
 using namespace std;
 
+// only need to specify packed attribute once
 template<typename D>
 union [[gnu::packed]] byte_padded{
   D data;
@@ -36,22 +37,42 @@ union pad_to_fill32{
 template<typename D>
 union pad_to_fill64{
   D data;
-  char8_t padding[sizeof(D) + 8 - sizeof(D) % 8]{};
+  char8_t padding[sizeof(D) + (8 - sizeof(D) % 8)]{};
 };
 
 template<typename D, const int size>
-void cache_linear(const int, cycle_count [], long long[]);
+void sample_linear(cycle_count [], long long []);
 template<typename P, const int size>
-void cache_linear_padded(const int, cycle_count [], long long []);
+void sample_linear_padded(cycle_count [], long long []);
 template<typename D, const int size>
-void cache_random(const int, cycle_count [],long long []);
+void sample_invalidate(cycle_count [], long long []);
+template<typename D, const int size>
+void sample_invalidate_and_prefetch(cycle_count [], long long []);
+template<typename D, const int size>
+void sample_random(cycle_count [], long long []);
 template<typename P, const int size>
-void cache_random_padded(const int, cycle_count [], long long[]);
+void sample_random_padded(cycle_count [], long long []);
+template<typename D, const int size>
+void sample_localized(cycle_count[], long long[]);;
+
+
+static const int SAMPLES{1}; // number of allocations (1 array allocation per sample)
+static const int PASSES{2};  // number of passes  (1 access per index per pass)
+static const int SIZE{256};   // number of indexes (1 access per index)
+// total # of accesses (per pattern) = SAMPLES*passes*size
+static const int accesses{SAMPLES*PASSES*SIZE};
+
+// Access type
+// Data types
+// Sample number 
+// Pass number
+// Index being accessed
+// Cycles to Access
+// Time to access
 
 int main() {
 
-  static const int SAMPLES = 128;
-  
+  static const int STATS_SAMPLES{1000}; // to create program stats
   stats_map *stats = new unordered_map<string, cycle_count>();
   // current stats are:
   // "minimum_cycles"
@@ -60,124 +81,127 @@ int main() {
   // PLACEHOLDER
   // query system info (is it possible to do this at compile time?)
 
-  CycleCounter::calculate_stats(SAMPLES, stats);
+  CycleCounter::calculate_stats(STATS_SAMPLES, stats);
   StatsPrinter::print_stats(stats);
 
 
-
-
-  // create arrays to store cycle measurements
-  cycle_count linearResults[SAMPLES] = {};
-  long long linearTimes[SAMPLES] = {};
-  cycle_count randomResults[SAMPLES] = {};
-  long long randomTimes[SAMPLES] = {};
-
-  // Padded Linear
-cycle_count paddedLinearResults[SAMPLES] = {};
-long long paddedLinearTimes[SAMPLES] = {};
-
-// Padded Random
-cycle_count paddedRandomResults[SAMPLES] = {};
-long long paddedRandomTimes[SAMPLES] = {};
-
-  const int size = 128;
-
-  cache_linear<uint16_t, size>(1,linearResults, linearTimes);
-  cache_random<uint16_t, size>(1, randomResults, randomTimes);
-  cache_linear_padded<pad_to_fill32<uint16_t>, size>(1, paddedLinearResults, paddedLinearTimes);
-  //cache_linear_padded<byte_padded<uint64_t>, size>(1, paddedLinearResults, paddedLinearTimes);
-  cache_random_padded<pad_to_fill64<uint16_t>, size>(1, paddedRandomResults,paddedRandomTimes);
+  cycle_count* linearResults = new cycle_count[accesses]{};
+  long long* linearTimes = new long long[accesses]{};
+  sample_invalidate<uint16_t, SIZE>(linearResults, linearTimes);
+  //sample_linear_padded<pad_to_fill32<uint16_t>, size>(iterations, linearResults);
+  //sample_linear_padded<byte_padded<uint64_t>, size>(iterations, linearResults);
   
+  cycle_count* paddedLinearResults = new cycle_count[accesses]{};
+  long long* paddedLinearTimes = new long long[accesses]{};
+  sample_random_padded<byte_padded<uint16_t>, SIZE>(paddedLinearResults, paddedLinearTimes);
+  
+  cycle_count* paddedRandomResults = new cycle_count[accesses]{};
+  long long* paddedRandomTimes = new long long[accesses]{};
+  sample_random_padded<pad_to_fill64<uint16_t>, SIZE>(paddedRandomResults, paddedRandomTimes);
+  
+  cycle_count* localResults = new cycle_count[accesses]{};
+  long long* localTimes = new long long[accesses]{};
+  sample_localized<uint16_t, SIZE>(localResults, localTimes);
 
   ExportOutput output;
-
   output.exportCSV();
-  
-  //exports to csv
-  output.exportMeasurement("Linear", linearResults, linearTimes, SAMPLES);
-  output.exportMeasurement("Random", randomResults, randomTimes, SAMPLES);
-  output.exportMeasurement("Padded Linear", paddedLinearResults,paddedLinearTimes,SAMPLES);
-  output.exportMeasurement("Padded Random", paddedRandomResults,paddedRandomTimes,SAMPLES);
-
-  delete stats; //to prevent memory leak
+  output.exportMeasurement("Linear", linearResults, linearTimes, accesses);
+  output.exportMeasurement("Padded Linear", paddedLinearResults, paddedLinearTimes, accesses);
+  output.exportMeasurement("Padded Random", paddedRandomResults, paddedRandomTimes, accesses);
+  output.exportMeasurement("Local", localResults, localTimes, accesses);
 
   return 0;
-
 }
-
 
 //Method for Linear/Sequential Array
 template<typename D, const int size>
-void cache_linear(const int samples, cycle_count measurements[], long long times[]){
-  //cycle_count measurements[size] = {};
-  for(int i{}; i < samples; i++) {
+void sample_linear(cycle_count measurements[], long long times[]) {
+  for(int i{}; i < SAMPLES; i++) {
+    println("\nLinear Allocated");
     std::array<D, size>* basic_array = new std::array<D, size>{};
-    
-    //Cycle Counter
     MemoryAccessPatterns::basic_linear_access<D, size>(*basic_array, size, measurements);
-    
-    //Execution Timer
     ExecutionTime::linear_timer<D, size>(*basic_array, size, times);
-    
     delete basic_array;
+    println("Linear access complete");
   }
-  //return *measurements;
+  println("Linear sampling complete");
+}
+
+template<typename D, const int size>
+void sample_invalidate(cycle_count measurements[], long long times[]) {
+  for(int i{}; i < 1; i++) {
+    println("\nLinear (invalidated) Allocated");
+    std::array<D, size>* basic_array = new std::array<D, size>{};
+    MemoryAccessPatterns::invd_linear_access<D, size>(*basic_array, PASSES, measurements, times);
+    delete basic_array;
+    println("Linear (invalidated) access complete");
+  }
+  println("Linear (invalidated) sampling complete");
+}
+
+template<typename D, const int size>
+void sample_invalidate_and_prefetch(cycle_count measurements[], long long times[]) {
+  for(int i{}; i < 1; i++) {
+    println("\nLinear (invd and pf) Allocated");
+    std::array<D, size>* basic_array = new std::array<D, size>{};
+    MemoryAccessPatterns::pf_invd_linear_access<D, size>(*basic_array, PASSES, measurements, times);
+    delete basic_array;
+    println("Linear (invd and pf) access complete");
+  }
+  println("Linear (invd and pf) sampling complete");
 }
 
 //Method for Padded Linear/Sequential Array
 template<typename P, const int size>
-void cache_linear_padded(const int samples, cycle_count measurements[], long long times[]){
-  //cycle_count measurements[size] = new cycle_count[size]{};
-  P temp{};
-  std::println(stdout, "{}, {}", sizeof(P), sizeof(temp.padding));
-  for(int i{}; i < samples; i++) {
+void sample_linear_padded(cycle_count measurements[], long long times[]) {
+  for(int i{}; i < SAMPLES; i++) {
+    println("\nPadded(L) Allocated");
     std::array<P, size>* padded_array = new std::array<P, size>{};
-   //Cycle Counter
-  MemoryAccessPatterns::padded_linear_access<P, size>(*padded_array, size, measurements);
-    
-  //Execution Timer
-  ExecutionTime::padded_linear_access<P, size>(*padded_array, size, times);
-    
+    MemoryAccessPatterns::padded_linear_access<P, size>(*padded_array, PASSES, measurements);
+    ExecutionTime::padded_linear_access<P, size>(*padded_array, PASSES, times);
     delete padded_array;
+    println("Padded(L) access complete");
   }
- //return measurements;
+  println("Padded(L) sampling complete");
 }
 
 //Method for Random Array
 template<typename D, const int size>
-void cache_random(const int samples, cycle_count measurements[], long long times[]){
-  //cycle_count measurements[size] = {};
-  for(int i{}; i < samples; i++) {
+void sample_random(cycle_count measurements[], long long times[]){
+  for(int i{}; i < SAMPLES; i++) {
+    println("\nRandom Allocated");
     std::array<D, size>* random_array = new std::array<D, size>{};
-    
-    //Cycle Counter
-    MemoryAccessPatterns::basic_random_access<D, size>(*random_array, size, measurements);
-    
-    //Execution Timer
-    ExecutionTime::random_timer<D, size>(*random_array, size, times);
-
+    MemoryAccessPatterns::basic_random_access<D, size>(*random_array, PASSES, measurements);
+    ExecutionTime::random_timer<D, size>(*random_array, PASSES, times);
     delete random_array;
+    println("Random access complete");
   }
-  //return measurements;
+  println("Random sampling complete");
 }
 
 //Method for Padded Random Array
 template<typename P, const int size>
-void cache_random_padded(const int samples, cycle_count measurements[], long long times[]){
-  //cycle_count measurements[size] = {};
-  P temp{};
-  std::println(stdout, "{}, {}", sizeof(P), sizeof(temp.padding));
-  for(int i{}; i < samples; i++) {
+void sample_random_padded(cycle_count measurements[], long long times[]) {
+  for(int i{}; i < SAMPLES; i++) {
+    println("\nPadded(R) Allocated");
     std::array<P, size>* random_array = new std::array<P, size>{};
-    
-    //Cycle Counter
-    MemoryAccessPatterns::padded_random_access<P, size>(*random_array, size, measurements);
-    
-    //Execution Timer
-ExecutionTime::padded_random_access<P, size>(*random_array, size, times);
-
+    MemoryAccessPatterns::padded_random_access<P, size>(*random_array, PASSES, measurements);
+    ExecutionTime::padded_random_access<P, size>(*random_array, PASSES, times);
     delete random_array;
+    println("Padded(R) access complete");
   }
- 
+  println("Padded(R) sampling complete");
+}
 
+
+template<typename D, const int size>
+void sample_localized(cycle_count measurements[], long long times[]){
+  for(int i{}; i < SAMPLES; i++) {
+    println("\nLocalized Allocated");
+    std::array<D, size>* local_array = new std::array<D, size>{};
+    MemoryAccessPatterns::basic_localized_access<D, size>(*local_array, PASSES, measurements, times, 8);
+    delete local_array;
+    println("Localized access complete");
+  }
+  println("Localized sampling complete");
 }
