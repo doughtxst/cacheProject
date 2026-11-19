@@ -50,7 +50,7 @@ void cache_random_padded(const int, cycle_count [], long long[]);
 
 int main() {
 
-  static const int SAMPLES = 1000;
+  static const int SAMPLES = 128;
   
   stats_map *stats = new unordered_map<string, cycle_count>();
   // current stats are:
@@ -64,26 +64,41 @@ int main() {
   StatsPrinter::print_stats(stats);
 
 
+
+
   // create arrays to store cycle measurements
   cycle_count linearResults[SAMPLES] = {};
   long long linearTimes[SAMPLES] = {};
   cycle_count randomResults[SAMPLES] = {};
   long long randomTimes[SAMPLES] = {};
 
+  // Padded Linear
+cycle_count paddedLinearResults[SAMPLES] = {};
+long long paddedLinearTimes[SAMPLES] = {};
+
+// Padded Random
+cycle_count paddedRandomResults[SAMPLES] = {};
+long long paddedRandomTimes[SAMPLES] = {};
+
   const int size = 128;
 
   cache_linear<uint16_t, size>(1,linearResults, linearTimes);
   cache_random<uint16_t, size>(1, randomResults, randomTimes);
-  cache_linear_padded<pad_to_fill32<uint16_t>, size>(1, linearResults, linearTimes);
-  cache_linear_padded<byte_padded<uint64_t>, size>(1, linearResults, linearTimes);
-  cache_random_padded<pad_to_fill64<uint16_t>, size>(1, randomResults,randomTimes);
+  cache_linear_padded<pad_to_fill32<uint16_t>, size>(1, paddedLinearResults, paddedLinearTimes);
+  //cache_linear_padded<byte_padded<uint64_t>, size>(1, paddedLinearResults, paddedLinearTimes);
+  cache_random_padded<pad_to_fill64<uint16_t>, size>(1, paddedRandomResults,paddedRandomTimes);
   
 
   ExportOutput output;
 
-  output.exportCSV(stats, SAMPLES);
+  output.exportCSV();
+  
+  //exports to csv
   output.exportMeasurement("Linear", linearResults, linearTimes, SAMPLES);
   output.exportMeasurement("Random", randomResults, randomTimes, SAMPLES);
+  output.exportMeasurement("Padded Linear", paddedLinearResults,paddedLinearTimes,SAMPLES);
+  output.exportMeasurement("Padded Random", paddedRandomResults,paddedRandomTimes,SAMPLES);
+
   delete stats; //to prevent memory leak
 
   return 0;

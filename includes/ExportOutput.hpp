@@ -15,16 +15,13 @@ using namespace std;
 class ExportOutput {
 
 public:
-  void exportCSV(stats_map *stats, int samples) {
+  void exportCSV() {
     ofstream myFile("CacheProjectOutput.csv", ios::out);
     if (myFile.is_open()) {
 
       // coloumn headers
-      myFile << "Access Pattern,Sample,Cycles,Average Cycles, Minimum Cycles,Execution Time(ns)\n";
+      myFile << "Access Pattern,Sample,Cycles,Execution Time(ns)\n";
 
-      // pull existing results from stats_map
-      myFile << "Summary," << samples << ",," << stats->at("average") << ","
-             << stats->at("minimum_cycles") << endl;
 
       myFile.close();
 
@@ -46,7 +43,7 @@ public:
 
         myFile << pattern << "," 
           << i+1 << "," 
-          << measurements[i] << ",,," 
+          << measurements[i] << "," 
           <<executionTimes[i]
           << endl;
       }
