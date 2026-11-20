@@ -3,7 +3,7 @@
 #pragma once
 
 #include "CycleCounter.hpp"
-#include "ExecutionTime.hpp"
+//#include "ExecutionTime.hpp"
 
 #include <cstdlib>
 #include <array>
@@ -27,7 +27,7 @@ public:
         cycles = CycleCounter::count_cycles_to_access<D, size>(array,a);
         
         measurements[i*size+a] = cycles;
-        println(stdout, "Linear, {}, {},", (i*size+a), cycles);
+        //println(stdout, "Linear, {}, {},", (i*size+a), cycles);
       }
     }
   }
@@ -45,7 +45,7 @@ public:
         cycles = CycleCounter::count_cycles_to_access_padded<P, size>(array, a);
       
         measurements[i*size+a] = cycles;    
-        println(stdout, "Padded(L), {}, {},", i*size+a, cycles);
+        //println(stdout, "Padded(L), {}, {},", i*size+a, cycles);
 
       }
     }
@@ -57,49 +57,51 @@ public:
   template <typename D, const int size>
   static void invd_linear_access (array<D, size> array, 
                                    const int iterations, 
-                                   cycle_count measurements[], 
-                                   long long timings[]) {
+                                   cycle_count measurements[] 
+                                  //  long long timings[]
+                                  ) {
     cycle_count cycles{};
-    long long time1{};
-    long long time2{};
+    // long long time1{};
+    // long long time2{};
 
     for (int i{0}; i < iterations; i++) {
       println("Linear access: pass {} of {}", i+1, iterations);
       for (int a{}; a < size; a++){
         std::this_thread::sleep_for(2ms);
-        time1 = read_time();
+        // time1 = read_time();
         cycles = CycleCounter::count_cycles_to_access<D, size>(array,a);
-        time2 = read_time();
+        // time2 = read_time();
 
         measurements[i*size+a] = cycles;
-        timings[i*size+a] = calculate_time(time1, time2);
-        println(stdout, "Linear, {}, {}, {},", (i*size+a), cycles, timings[i*size+a]);
+        //timings[i*size+a] = calculate_time(time1, time2);
+        //println(stdout, "Linear, {}, {}, {},", (i*size+a), cycles, timings[i*size+a]);
       }
     }
-  }
+  };
 
   // Like the previous function, but will prefetch after invalidating
   template <typename D, const int size>
   static void pf_invd_linear_access (array<D, size> array, 
                                    const int iterations, 
-                                   cycle_count measurements[], 
-                                   long long timings[]) {
+                                   cycle_count measurements[] 
+                                   //long long timings[]
+                                   ) {
     cycle_count cycles{};
-    long long time1{};
-    long long time2{};
+    // long long time1{};
+    // long long time2{};
 
     for (int i{0}; i < iterations; i++) {
       println("Linear access: pass {} of {}", i+1, iterations);
       for (int a{}; a < size; a++){
         std::this_thread::sleep_for(2ms);
         __builtin_prefetch(&array);
-        time1 = read_time();
+       // time1 = read_time();
         cycles = CycleCounter::count_cycles_to_access<D, size>(array,a);
-        time2 = read_time();
+        //time2 = read_time();
         
         measurements[i*size+a] = cycles;
-        timings[i*size+a] = calculate_time(time1, time2);
-        println(stdout, "Linear, {}, {}, {},", (i*size+a), cycles, timings[i*size+a]);
+       // timings[i*size+a] = calculate_time(time1, time2);
+       // println(stdout, "Linear, {}, {}, {},", (i*size+a), cycles, timings[i*size+a]);
       }
     }
   }
@@ -116,7 +118,7 @@ public:
       cycles = CycleCounter::count_cycles_to_access<D, size>(array, {(rand() % size)});
       
       measurements[i] = cycles;
-      println(stdout, "Random, {}, {},", i, cycles);
+      //println(stdout, "Random, {}, {},", i, cycles);
     }
     
   }
@@ -132,7 +134,7 @@ public:
       cycles = CycleCounter::count_cycles_to_access_padded<P, size>(array, {std::rand() % size});
       
       measurements[i] = cycles;    
-      println(stdout, "Padded(R), {}, {},", i, cycles);
+     // println(stdout, "Padded(R), {}, {},", i, cycles);
     }
   }
 
@@ -141,25 +143,26 @@ public:
   static void basic_localized_access(array<D, size> array, 
                                      const int iterations,
                                      cycle_count measurements[], 
-                                     long long timings[], 
+                                    //  long long timings[], 
                                      const int chunkSize) {
     cycle_count cycles{};
-    long long time1{};
-    long long time2{};
+    // long long time1{};
+    // long long time2{};
 
     for (int i{0}; i < size / chunkSize; i++)
     {
       println("Localized access: chunk {} of {}", i+1, size/chunkSize);
       for (int j{0}; j < chunkSize * iterations; j++) {
         int index = (i * chunkSize + j % chunkSize) % size;
-        time1 = read_time();
+        // time1 = read_time();
         cycles = CycleCounter::count_cycles_to_access<D, size>(array,index);
-        time2 = read_time();
+        // time2 = read_time();
         
         measurements[i*size/chunkSize+j] = cycles;
-        timings[i*size/chunkSize+j] = calculate_time(time1, time2);
+        // timings[i*size/chunkSize+j] = calculate_time(time1, time2);
 
-        println(stdout, "Localized, {}, {}, {},", i*size/chunkSize+j, cycles, timings[i*size/chunkSize+j]);
+        //println(stdout, "Localized, {}, {}, {},", i*size/chunkSize+j, cycles, //timings[i*size/chunkSize+j]);
+          
       }
     }
   }

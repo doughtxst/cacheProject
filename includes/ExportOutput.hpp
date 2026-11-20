@@ -20,8 +20,7 @@ public:
     if (myFile.is_open()) {
 
       // coloumn headers
-      myFile << "Access Pattern,Sample,Cycles,Execution Time(ns)\n";
-
+      myFile << "Access Pattern,Data Type,Sample,Pass, Access Number,Index,Cycles,Execution Time(ns)\n";
 
       myFile.close();
 
@@ -32,20 +31,34 @@ public:
   }
 
   // export individual memory access measurements
-  void exportMeasurement(string pattern, cycle_count measurements[], long long executionTimes[], int samples) {
+  void exportMeasurement(string pattern,
+                       string dataType,
+                       cycle_count measurements[],
+                       long long executionTimes[],
+                       int samples,
+                       int passes,
+                       int size) {
 
     ofstream myFile("CacheProjectOutput.csv",
                     ios::app); // append to initial csv file
 
     if (myFile.is_open()) {
 
-      for (int i = 0; i < samples; i++){
+      for (int i = 0; i < samples * passes * size; i++){
 
-        myFile << pattern << "," 
-          << i+1 << "," 
-          << measurements[i] << "," 
-          <<executionTimes[i]
-          << endl;
+        int sampleNumber = i / (passes * size) + 1;
+        int passNumber = (i / size) % passes + 1;
+        int accessNumber = i % size + 1;
+
+        myFile << pattern << ","
+              << dataType << ","
+              << sampleNumber << ","
+              << passNumber << ","
+              << accessNumber << ","
+              << ","  // Index (not recorded yet)
+              << measurements[i] << ","
+              << executionTimes[i]
+              << endl;
       }
 
       myFile.close();
