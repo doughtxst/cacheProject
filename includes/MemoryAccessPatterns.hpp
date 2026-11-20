@@ -84,7 +84,7 @@ public:
       println("Linear access: pass {} of {}", i+1, iterations);
       for (int a{}; a < size; a++){
         std::this_thread::sleep_for(2ms);
-        __builtin_prefetch(&array[a]);
+        __builtin_prefetch(&array + a);
        // time1 = read_time();
         cycles = CycleCounter::count_cycles_to_access<D, size>(array,a);
         //time2 = read_time();

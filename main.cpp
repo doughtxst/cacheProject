@@ -54,12 +54,12 @@ void sample_random(cycle_count [], long long []);
 template<typename P, const int size>
 void sample_random_padded(cycle_count [], long long []);
 template<typename D, const int size>
-void sample_localized(cycle_count[], long long[]);;
+void sample_localized(cycle_count[], long long[]);
 
 //Experiment settings
 static const int SAMPLES{2}; // number of allocations (1 array allocation per sample)
 static const int PASSES{2};  // number of passes  (1 access per index per pass)
-static const int SIZE{16};   // number of indexes (1 access per index)
+static const int SIZE{256};   // number of indexes (1 access per index)
 // total # of accesses (per pattern) = SAMPLES*passes*size
 static const int accesses{SAMPLES*PASSES*SIZE};
 

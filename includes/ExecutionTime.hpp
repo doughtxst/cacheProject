@@ -33,17 +33,10 @@ inline long long calculate_time(long long start, long long end) {
 
 class ExecutionTime {
 public:
-  // method for accessing each index memory location in the array
-  template <typename D, const int size>
-  static inline void access(const array<D, size> &array, int index) {
-    volatile D num{array[index]};
-    (void)num; // prevents compiler from eliminating the read
-    return;
-  }
 
   // Linear/Sequential Execution Timer
   template <typename D, const int size>
-  static void linear_timer(array<D, size> &array, 
+  static void linear_timer(array<D, size> array, 
                            const int iterations,
                            long long executionTimes[] ) {
 
@@ -54,20 +47,20 @@ public:
       // start execution timer
       long long start = read_time();
 
-      access<D, size>(array, index);
+      D num{array[index]};
 
       // end execution timer
       long long end = read_time();
 
       // store execution time in an array
-      executionTimes[i] = calculate_time(start, end);
+      executionTimes[i] = calculate_time(start, end) + num;
     }
     println("\nLinear access timer completed.");
   }
 
   // Padded Linear/Sequential Execution Timer
   template <typename P, const int size>
-  static void padded_linear_access(std::array<P, size> &array,
+  static void padded_linear_access(std::array<P, size> array,
                                    const int iterations,
                                    long long executionTimes[]) {
     std::println("Linear (padded) access begin");
@@ -79,20 +72,20 @@ public:
       // start execution timer
       long long start = read_time();
 
-      access<P, size>(array, index);
+      auto num{array[index].data};
 
       // end execution timer
       long long end = read_time();
 
       // store execution time in an array
-      executionTimes[i] = calculate_time(start, end);
+      executionTimes[i] = calculate_time(start, end) + num;
     }
     std::println("\nPadded Linear execution access complete");
   }
 
   // Random Execution Timer
   template <typename D, const int size>
-  static void random_timer(array<D, size> &array, 
+  static void random_timer(array<D, size> array, 
                            const int iterations,
                            long long executionTimes[]) {
 
@@ -103,13 +96,13 @@ public:
       // start execution timer
       long long start = read_time();
 
-      access<D, size>(array, index);
+      D num{array[index]};
 
       // end execution timer
       long long end = read_time();
 
       // store execution time in an array
-      executionTimes[i] = calculate_time(start, end);
+      executionTimes[i] = calculate_time(start, end) + num;
     }
 
     println("\nRandom access execution timer completed.");
@@ -118,7 +111,7 @@ public:
   // Padded Random Execution Timer
 
   template <typename P, const int size>
-  static void padded_random_access(array<P, size> &array,
+  static void padded_random_access(array<P, size> array,
                                    const int iterations,
                                    long long executionTimes[]) {
 
@@ -129,13 +122,13 @@ public:
       // start execution timer
       long long start = read_time();
 
-      access<P, size>(array, index);
+      auto num{array[index].data};
 
       // end execution timer
       long long end = read_time();
 
       // store execution time in an array
-      executionTimes[i] = calculate_time(start, end);
+      executionTimes[i] = calculate_time(start, end) + num;
     }
     println("\nPadded Random access execution timer completed.");
   }
@@ -156,13 +149,13 @@ public:
         // start execution timer
         long long start = read_time();
 
-        access<D, size>(array, index);
+        D num{array[index]};
 
         // end execution timer
         long long end = read_time();
 
         // store execution time in an array
-        executionTimes[i*chunkSize*iterations+j] = calculate_time(start, end);
+        executionTimes[i*chunkSize*iterations+j] = calculate_time(start, end) + num;
       }
     }
     println("\nPadded Random access execution timer completed.");
@@ -170,7 +163,7 @@ public:
 
   // Invalidate Linear Execution Timer
   template <typename D, const int size>
-  static void invd_linear_access(const array<D, size> &array,
+  static void invd_linear_access(array<D, size> array,
                                  const int iterations,
                                  long long executionTimes[]) {
 
@@ -185,13 +178,13 @@ public:
         // start execution timer
         long long start = read_time();
 
-        access<D, size>(array, a);
+        D num{array[a]};
 
         // end execution timer
         long long end = read_time();
 
         // store execution time in an array
-        executionTimes[i * size + a] = calculate_time(start, end);
+        executionTimes[i * size + a] = calculate_time(start, end) + num;
       }
     }
 
@@ -200,7 +193,7 @@ public:
 
   // Prefetch & Invalidate Linear Execution Timer
   template <typename D, const int size>
-  static void pf_invd_linear_access(const array<D, size> &array,
+  static void pf_invd_linear_access(array<D, size> array,
                                     const int iterations,
                                     long long executionTimes[]) {
 
@@ -216,18 +209,18 @@ public:
         std::this_thread::sleep_for(std::chrono::milliseconds(2));
 
         // prefetch memory
-        __builtin_prefetch(&array[a]);
+        __builtin_prefetch(&array + a);
 
         // start execution timer
         time_start = read_time();
 
-        access<D, size>(array, a);
+        D num{array[a]};
 
         // end execution timer
         time_end = read_time();
 
         // store execution time in an array
-        executionTimes[i * size + a] = calculate_time(time_start, time_end);
+        executionTimes[i * size + a] = calculate_time(time_start, time_end) + num;
       }
     }
 
