@@ -10,9 +10,9 @@ using namespace std;
 // Reading time in nanoseconds
 inline long long read_time() {
 
-  std::chrono::steady_clock::time_point
+  std::chrono::high_resolution_clock::time_point
       now = // creates variable named "now" to store the current time
-      std::chrono::steady_clock::now(); // time_point is the data type used to
+      std::chrono::high_resolution_clock::now(); // time_point is the data type used to
                                         // represent a point in time
 
   // converts time to nanaoseconds
@@ -35,30 +35,21 @@ class ExecutionTime {
 public:
   // method for accessing each index memory location in the array
   template <typename D, const int size>
-  static void access(const array<D, size> &array, int index) {
-
-#ifdef __x86_64
-    asm volatile("lfence" ::: "memory");
-#endif
-
+  static inline void access(const array<D, size> &array, int index) {
     volatile D num{array[index]};
     (void)num; // prevents compiler from eliminating the read
-
-#ifdef __x86_64
-    asm volatile("lfence" ::: "memory");
-#endif
-
     return;
   }
 
   // Linear/Sequential Execution Timer
   template <typename D, const int size>
-  static void linear_timer(array<D, size> &array, const unsigned long samples,
-                           long long executionTimes[]) {
+  static void linear_timer(array<D, size> &array, 
+                           const int iterations,
+                           long long executionTimes[] ) {
 
-    for (unsigned long i{0}; i < samples; i++) {
+    for (int i{0}; i < iterations; i++) {
 
-      int index = static_cast<int>(i % size);
+      int index = i % size;
 
       // start execution timer
       long long start = read_time();
@@ -77,13 +68,13 @@ public:
   // Padded Linear/Sequential Execution Timer
   template <typename P, const int size>
   static void padded_linear_access(std::array<P, size> &array,
-                                   const unsigned long samples,
+                                   const int iterations,
                                    long long executionTimes[]) {
     std::println("Linear (padded) access begin");
 
-    for (unsigned long i{0}; i < samples; i++) {
+    for (int i{0}; i < iterations; i++) {
 
-      int index = static_cast<int>(i % size);
+      int index = i % size;
 
       // start execution timer
       long long start = read_time();
@@ -101,10 +92,11 @@ public:
 
   // Random Execution Timer
   template <typename D, const int size>
-  static void random_timer(array<D, size> &array, const unsigned long samples,
+  static void random_timer(array<D, size> &array, 
+                           const int iterations,
                            long long executionTimes[]) {
 
-    for (unsigned long i = 0; i < samples; i++) {
+    for (int i = 0; i < iterations; i++) {
 
       int index = rand() % size;
 
@@ -127,10 +119,10 @@ public:
 
   template <typename P, const int size>
   static void padded_random_access(array<P, size> &array,
-                                   const unsigned long samples,
+                                   const int iterations,
                                    long long executionTimes[]) {
 
-    for (unsigned long i = 0; i < samples; i++) {
+    for (int i = 0; i < iterations; i++) {
 
       int index = rand() % size;
 
@@ -150,7 +142,8 @@ public:
 
   // Localized Execution Timer
   template <typename D, const int size>
-  static void basic_localized_access(array<D, size> array, const int iterations,
+  static void basic_localized_access(array<D, size> array, 
+                                     const int iterations,
                                      long long executionTimes[],
                                      const int chunkSize) {
 
@@ -169,7 +162,7 @@ public:
         long long end = read_time();
 
         // store execution time in an array
-        executionTimes[i] = calculate_time(start, end);
+        executionTimes[i*chunkSize*iterations+j] = calculate_time(start, end);
       }
     }
     println("\nPadded Random access execution timer completed.");
@@ -211,6 +204,8 @@ public:
                                     const int iterations,
                                     long long executionTimes[]) {
 
+    long long time_start{};
+    long long time_end{};
     for (int i{0}; i < iterations; i++) {
       println("Prefetch & Invalidated Linear access: pass {} of {}", i + 1,
               iterations);
@@ -224,15 +219,15 @@ public:
         __builtin_prefetch(&array[a]);
 
         // start execution timer
-        long long start = read_time();
+        time_start = read_time();
 
         access<D, size>(array, a);
 
         // end execution timer
-        long long end = read_time();
+        time_end = read_time();
 
         // store execution time in an array
-        executionTimes[i * size + a] = calculate_time(start, end);
+        executionTimes[i * size + a] = calculate_time(time_start, time_end);
       }
     }
 

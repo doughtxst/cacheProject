@@ -57,9 +57,9 @@ template<typename D, const int size>
 void sample_localized(cycle_count[], long long[]);;
 
 //Experiment settings
-static const int SAMPLES{1}; // number of allocations (1 array allocation per sample)
+static const int SAMPLES{2}; // number of allocations (1 array allocation per sample)
 static const int PASSES{2};  // number of passes  (1 access per index per pass)
-static const int SIZE{256};   // number of indexes (1 access per index)
+static const int SIZE{16};   // number of indexes (1 access per index)
 // total # of accesses (per pattern) = SAMPLES*passes*size
 static const int accesses{SAMPLES*PASSES*SIZE};
 
@@ -174,8 +174,8 @@ void sample_linear(cycle_count measurements[], long long times[]) {
   for(int i{}; i < SAMPLES; i++) {
     println("\nLinear Allocated");
     std::array<D, size>* basic_array = new std::array<D, size>{};
-    MemoryAccessPatterns::basic_linear_access<D, size>(*basic_array, SAMPLES, measurements);
-    ExecutionTime::linear_timer<D, size>(*basic_array, PASSES * size, times);
+    MemoryAccessPatterns::basic_linear_access<D, size>(*basic_array, SAMPLES, &measurements[i*PASSES*SIZE]);
+    ExecutionTime::linear_timer<D, size>(*basic_array, PASSES, &times[i*PASSES*SIZE]);
     delete basic_array;
     println("Linear access complete");
   }
@@ -186,11 +186,11 @@ void sample_linear(cycle_count measurements[], long long times[]) {
 //Method for Invalidated Linear/Sequential Array
 template<typename D, const int size>
 void sample_invalidate(cycle_count measurements[], long long times[]) {
-  for(int i{}; i < 1; i++) {
+  for(int i{}; i < SAMPLES; i++) {
     println("\nLinear (invalidated) Allocated");
     std::array<D, size>* basic_array = new std::array<D, size>{};
-    MemoryAccessPatterns::invd_linear_access<D, size>(*basic_array, PASSES, measurements);
-    ExecutionTime::invd_linear_access<D, size>(*basic_array, PASSES, times);
+    MemoryAccessPatterns::invd_linear_access<D, size>(*basic_array, PASSES, &measurements[i*PASSES*SIZE]);
+    ExecutionTime::invd_linear_access<D, size>(*basic_array, PASSES, &times[i*PASSES*SIZE]);
     delete basic_array;
     println("Linear (invalidated) access complete");
   }
@@ -201,11 +201,11 @@ void sample_invalidate(cycle_count measurements[], long long times[]) {
 //Method for Prefetch & Invalidated Linear/Sequential Array
 template<typename D, const int size>
 void sample_invalidate_and_prefetch(cycle_count measurements[], long long times[]) {
-  for(int i{}; i < 1; i++) {
+  for(int i{}; i < SAMPLES; i++) {
     println("\nLinear (invd and pf) Allocated");
     std::array<D, size>* basic_array = new std::array<D, size>{};
-    MemoryAccessPatterns::pf_invd_linear_access<D, size>(*basic_array, PASSES, measurements);
-    ExecutionTime::pf_invd_linear_access<D, size>(*basic_array, PASSES, times);
+    MemoryAccessPatterns::pf_invd_linear_access<D, size>(*basic_array, PASSES, &measurements[i*PASSES*SIZE]);
+    ExecutionTime::pf_invd_linear_access<D, size>(*basic_array, PASSES, &times[i*PASSES*SIZE]);
 
     delete basic_array;
     println("Linear (invd and pf) access complete");
@@ -219,8 +219,8 @@ void sample_linear_padded(cycle_count measurements[], long long times[]) {
   for(int i{}; i < SAMPLES; i++) {
     println("\nPadded(L) Allocated");
     std::array<P, size>* padded_array = new std::array<P, size>{};
-    MemoryAccessPatterns::padded_linear_access<P, size>(*padded_array, PASSES, measurements);
-    ExecutionTime::padded_linear_access<P, size>(*padded_array, PASSES * size, times);
+    MemoryAccessPatterns::padded_linear_access<P, size>(*padded_array, PASSES, &measurements[i*PASSES*SIZE]);
+    ExecutionTime::padded_linear_access<P, size>(*padded_array, PASSES, &times[i*PASSES*SIZE]);
     delete padded_array;
     println("Padded(L) access complete");
   }
@@ -233,8 +233,8 @@ void sample_random(cycle_count measurements[], long long times[]){
   for(int i{}; i < SAMPLES; i++) {
     println("\nRandom Allocated");
     std::array<D, size>* random_array = new std::array<D, size>{};
-    MemoryAccessPatterns::basic_random_access<D, size>(*random_array, PASSES, measurements);
-    ExecutionTime::random_timer<D, size>(*random_array, PASSES * size, times);
+    MemoryAccessPatterns::basic_random_access<D, size>(*random_array, PASSES, &measurements[i*PASSES*SIZE]);
+    ExecutionTime::random_timer<D, size>(*random_array, PASSES, &times[i*PASSES*SIZE]);
     delete random_array;
     println("Random access complete");
   }
@@ -247,8 +247,8 @@ void sample_random_padded(cycle_count measurements[], long long times[]) {
   for(int i{}; i < SAMPLES; i++) {
     println("\nPadded(R) Allocated");
     std::array<P, size>* random_array = new std::array<P, size>{};
-    MemoryAccessPatterns::padded_random_access<P, size>(*random_array, PASSES, measurements);
-    ExecutionTime::padded_random_access<P, size>(*random_array, PASSES * size, times);
+    MemoryAccessPatterns::padded_random_access<P, size>(*random_array, PASSES, &measurements[i*PASSES*SIZE]);
+    ExecutionTime::padded_random_access<P, size>(*random_array, PASSES, &times[i*PASSES*SIZE]);
     delete random_array;
     println("Padded(R) access complete");
   }
@@ -261,9 +261,8 @@ void sample_localized(cycle_count measurements[], long long times[]){
   for(int i{}; i < SAMPLES; i++) {
     println("\nLocalized Allocated");
     std::array<D, size>* local_array = new std::array<D, size>{};
-    MemoryAccessPatterns::basic_localized_access<D, size>(*local_array, PASSES, measurements,  8);
-    ExecutionTime::basic_localized_access<D, size>(*local_array, PASSES, times, 8);
-
+    MemoryAccessPatterns::basic_localized_access<D, size>(*local_array, PASSES, &measurements[i*PASSES*SIZE],  8);
+    ExecutionTime::basic_localized_access<D, size>(*local_array, PASSES, &times[i*PASSES*SIZE], 8);
     delete local_array;
     println("Localized access complete");
   }

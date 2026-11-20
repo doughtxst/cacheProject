@@ -9,6 +9,7 @@
 #include <array>
 #include <print>
 #include <thread>
+#include <chrono>
 
 using namespace std;
 
@@ -57,23 +58,16 @@ public:
   template <typename D, const int size>
   static void invd_linear_access (array<D, size> array, 
                                    const int iterations, 
-                                   cycle_count measurements[] 
-                                  //  long long timings[]
-                                  ) {
+                                   cycle_count measurements[]) {
     cycle_count cycles{};
-    // long long time1{};
-    // long long time2{};
 
     for (int i{0}; i < iterations; i++) {
       println("Linear access: pass {} of {}", i+1, iterations);
       for (int a{}; a < size; a++){
         std::this_thread::sleep_for(2ms);
-        // time1 = read_time();
         cycles = CycleCounter::count_cycles_to_access<D, size>(array,a);
-        // time2 = read_time();
 
         measurements[i*size+a] = cycles;
-        //timings[i*size+a] = calculate_time(time1, time2);
         //println(stdout, "Linear, {}, {}, {},", (i*size+a), cycles, timings[i*size+a]);
       }
     }
@@ -82,19 +76,15 @@ public:
   // Like the previous function, but will prefetch after invalidating
   template <typename D, const int size>
   static void pf_invd_linear_access (array<D, size> array, 
-                                   const int iterations, 
-                                   cycle_count measurements[] 
-                                   //long long timings[]
-                                   ) {
+                                     const int iterations, 
+                                     cycle_count measurements[]) {
     cycle_count cycles{};
-    // long long time1{};
-    // long long time2{};
 
     for (int i{0}; i < iterations; i++) {
       println("Linear access: pass {} of {}", i+1, iterations);
       for (int a{}; a < size; a++){
         std::this_thread::sleep_for(2ms);
-        __builtin_prefetch(&array);
+        __builtin_prefetch(&array[a]);
        // time1 = read_time();
         cycles = CycleCounter::count_cycles_to_access<D, size>(array,a);
         //time2 = read_time();
@@ -154,13 +144,9 @@ public:
       println("Localized access: chunk {} of {}", i+1, size/chunkSize);
       for (int j{0}; j < chunkSize * iterations; j++) {
         int index = (i * chunkSize + j % chunkSize) % size;
-        // time1 = read_time();
-        cycles = CycleCounter::count_cycles_to_access<D, size>(array,index);
-        // time2 = read_time();
         
-        measurements[i*size/chunkSize+j] = cycles;
-        // timings[i*size/chunkSize+j] = calculate_time(time1, time2);
-
+        cycles = CycleCounter::count_cycles_to_access<D, size>(array,index);
+        measurements[i*chunkSize*iterations+j] = cycles;
         //println(stdout, "Localized, {}, {}, {},", i*size/chunkSize+j, cycles, //timings[i*size/chunkSize+j]);
           
       }
