@@ -40,7 +40,7 @@ public:
                            const int iterations,
                            long long executionTimes[] ) {
 
-    for (int i{0}; i < iterations; i++) {
+    for (int i{0}; i < iterations * size; i++) {
 
       int index = i % size;
 
@@ -65,7 +65,7 @@ public:
                                    long long executionTimes[]) {
     std::println("Linear (padded) access begin");
 
-    for (int i{0}; i < iterations; i++) {
+    for (int i{0}; i < iterations * size; i++) {
 
       int index = i % size;
 
@@ -89,7 +89,7 @@ public:
                            const int iterations,
                            long long executionTimes[]) {
 
-    for (int i = 0; i < iterations; i++) {
+    for (int i = 0; i < iterations * size; i++) {
 
       int index = rand() % size;
 
@@ -115,7 +115,7 @@ public:
                                    const int iterations,
                                    long long executionTimes[]) {
 
-    for (int i = 0; i < iterations; i++) {
+    for (int i = 0; i < iterations * size; i++) {
 
       int index = rand() % size;
 
@@ -158,7 +158,7 @@ public:
         executionTimes[i*chunkSize*iterations+j] = calculate_time(start, end) + num;
       }
     }
-    println("\nPadded Random access execution timer completed.");
+    println("\nLocalized access execution timer completed.");
   }
 
   // Invalidate Linear Execution Timer

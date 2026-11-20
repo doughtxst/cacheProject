@@ -110,10 +110,15 @@ sample_invalidate_and_prefetch<uint16_t, SIZE>(prefetchResults, prefetchTimes);
   long long* paddedRandomTimes = new long long[accesses]{};
   sample_random_padded<pad_to_fill64<uint16_t>, SIZE>(paddedRandomResults, paddedRandomTimes);
   
-//5. Padded Localized Array   
+//6. Padded Localized Array   
   cycle_count* localResults = new cycle_count[accesses]{};
   long long* localTimes = new long long[accesses]{};
   sample_localized<uint16_t, SIZE>(localResults, localTimes);
+
+  //6. Random Array   
+  cycle_count* randomResults = new cycle_count[accesses]{};
+  long long* randomTimes = new long long[accesses]{};
+  sample_random<uint16_t, SIZE>(randomResults, randomTimes);
 
 
  //Export all measurements to CSV 
@@ -142,7 +147,11 @@ sample_invalidate_and_prefetch<uint16_t, SIZE>(prefetchResults, prefetchTimes);
 
   output.exportMeasurement("Local", "uint16_t",
                              localResults, localTimes,
-                             SAMPLES, PASSES, SIZE);                      
+                             SAMPLES, PASSES, SIZE);   
+                             
+  output.exportMeasurement("Random", "uint16_t",
+                             randomResults, randomTimes,
+                             SAMPLES, PASSES, SIZE);                             
 
   
  // free allocated memory
@@ -165,6 +174,10 @@ sample_invalidate_and_prefetch<uint16_t, SIZE>(prefetchResults, prefetchTimes);
 
   delete[] localResults;
   delete[] localTimes;
+
+  delete[] randomResults;
+  delete[] randomTimes;
+
 return 0;
 }
 
@@ -174,7 +187,7 @@ void sample_linear(cycle_count measurements[], long long times[]) {
   for(int i{}; i < SAMPLES; i++) {
     println("\nLinear Allocated");
     std::array<D, size>* basic_array = new std::array<D, size>{};
-    MemoryAccessPatterns::basic_linear_access<D, size>(*basic_array, SAMPLES, &measurements[i*PASSES*SIZE]);
+    MemoryAccessPatterns::basic_linear_access<D, size>(*basic_array, PASSES, &measurements[i*PASSES*SIZE]);
     ExecutionTime::linear_timer<D, size>(*basic_array, PASSES, &times[i*PASSES*SIZE]);
     delete basic_array;
     println("Linear access complete");
